@@ -131,7 +131,7 @@ function boom(x,y,c,n){sparks(x,y,c,Math.max(2,Math.round(n*.8)),200,.45)}
 function killA(a,o){{const rc=RC[a.k];chips(a.x,a.y,7+Math.round(a.r/4),rc[1],150,3+a.r*.12);chips(a.x,a.y,5,rc[0],120,2.5+a.r*.1);chips(a.x,a.y,3,rc[2],100,3);puff(a.x,a.y,a.r*1.1,'#8a8590',.7,.4);sparks(a.x,a.y,'#ffe2a8',6,180,.35);flash(a.x,a.y,a.r*1.5,'#fff',.1);ringfx(a.x,a.y,a.r*1.6,'#c9c2d0',.28,2)}if(o.hp>0)gain(o,Math.max(1,Math.round(a.r/6*(1-o.lv*.035))));resp(a)}
 function killS(s,o){shipBoom(s);if(o){const bn=12+Math.floor(s.xp*.5)+Math.max(0,s.lv-o.lv)*10+(s===leader?100+Math.floor(s.xp*.5):0);if(o.human)note(o,(s===leader?'Lideri yok ettin! +':'Gemi yok ettin! +')+bn+' XP',2.5);gain(o,bn)}
   if(s.human)send(s,{t:'d',l:s.lv});else s.rt=3}
-function move(s,mx,my,dt){const d=S[s.lv],k=Math.min(1,dt*5),sp=d.sp*(time<(s.sl||0)?.5:1);s.vx+=(mx*sp-s.vx)*k;s.vy+=(my*sp-s.vy)*k;
+function move(s,mx,my,dt){const d=S[s.lv],k=Math.min(1,dt*5),sp=d.sp*(time<(s.sl||0)?.5:1)*(s.nb||1);s.vx+=(mx*sp-s.vx)*k;s.vy+=(my*sp-s.vy)*k;
   s.x=Math.max(-R+d.r,Math.min(R-d.r,s.x+s.vx*dt));s.y=Math.max(-R+d.r,Math.min(R-d.r,s.y+s.vy*dt))}
 const tf=s=>s.lv>=9?1-(.2+(s.lv-9)*.06):1;
 function turn(s,t,dt){const d=((t-s.a+3*Math.PI)%(2*Math.PI))-Math.PI;s.a+=d*Math.min(1,dt*9*tf(s))}
@@ -166,7 +166,9 @@ function step(dt){
   time+=dt;leader=null;let bx=-1;for(const s of ships())if(s.hp>0&&s.lv>=5&&s.xp>bx){bx=s.xp;leader=s}mines(dt);
   for(const s of humans){if(s.hp<=0)continue;const i=s.in;let mx=i.x,my=i.y;const l=Math.hypot(mx,my);if(l>1){mx/=l;my/=l}
     if(i.c){if(Math.hypot(mx,my)>.25)turn(s,i.a,dt)}else if(s.lv>=9)turn(s,i.a,dt);else s.a=i.a;
-    move(s,mx,my,dt);s.cd-=dt;if(i.f)fire(s)}
+    if(s.nit===undefined)s.nit=1;if(!i.n)s.nlock=false;let nb=1;
+    if(i.n&&!s.nlock&&s.nit>0&&(mx||my)){nb=1.6;s.nit-=dt/3;if(s.nit<=0){s.nit=0;s.nlock=true}}else s.nit=Math.min(1,s.nit+dt/10);
+    s.nb=nb;move(s,mx,my,dt);s.cd-=dt;if(i.f)fire(s)}
   for(const b of bots){
     if(b.hp<=0){b.rt-=dt;if(b.rt<=0)Object.assign(b,mkShip(true,0,b.col,b.name));continue}
     b.cd-=dt;ai(b,dt)
@@ -189,7 +191,7 @@ const initMsg=()=>JSON.stringify({t:'init',A:A.map(a=>[a.id,a.k,r0(a.x),r0(a.y),
 let sn=0;
 function broadcast(){
   sn++;const all=ships();
-  const S_=JSON.stringify(all.map(s=>[s.id,r1(s.x),r1(s.y),r0(s.vx),r0(s.vy),r2(s.a),s.lv,Math.max(0,r0(s.hp)),s.xp,r2(s.hf||0),r2(s.sl||0)]));
+  const S_=JSON.stringify(all.map(s=>[s.id,r1(s.x),r1(s.y),r0(s.vx),r0(s.vy),r2(s.a),s.lv,Math.max(0,r0(s.hp)),s.xp,r2(s.hf||0),r2(s.sl||0),s.nb>1?1:0,r2(s.nit===undefined?1:s.nit)]));
   const M_=JSON.stringify(M.map(m=>[r0(m.x),r0(m.y),m.f,m.sp,m.kid?1:0]));
   const H_=JSON.stringify(A.filter(a=>a.hf>time).map(a=>[a.id,r2(a.hf)]));
   const P_=sn%45===0?JSON.stringify(A.map(a=>[a.id,r0(a.x),r0(a.y),r2(a.rot)])):'null';
@@ -221,11 +223,12 @@ wss.on('connection',ws=>{
       if(!p){const used=new Set(humans.map(h=>h.col)),col=HC.find(c=>!used.has(c))||HC[0];
         p=mkShip(false,0,col,'');p.id=nextId++;p.human=true;p.ws=ws;humans.push(p);ws.player=p;p.name=nm||'Oyuncu'+p.id;adjustBots()}
       else Object.assign(p,mkShip(false,0,p.col,nm||p.name));
-      p.name=nm||p.name;p.in={x:0,y:0,a:p.a,f:0,c:0};rosterDirty=true;
+      p.name=nm||p.name;p.nit=1;p.nb=1;p.nlock=false;p.in={x:0,y:0,a:p.a,f:0,c:0,n:0};rosterDirty=true;
       ws.send(JSON.stringify({t:'w',id:p.id}));
     }else if(m.t==='i'){const p=ws.player;if(!p||p.hp<=0)return;
       const f=v=>Number.isFinite(+v)?+v:0;
-      p.in={x:Math.max(-1,Math.min(1,f(m.x))),y:Math.max(-1,Math.min(1,f(m.y))),a:f(m.a),f:m.f?1:0,c:m.c?1:0}
+      p.in={x:Math.max(-1,Math.min(1,f(m.x))),y:Math.max(-1,Math.min(1,f(m.y))),a:f(m.a),f:m.f?1:0,c:m.c?1:0,n:m.n?1:0};
+      if(!p.in.c&&p.lv<9)p.a=p.in.a
     }else if(m.t==='p'){ws.send(JSON.stringify({t:'q',c:m.c}))}
   });
   ws.on('close',()=>{const p=ws.player;if(p){const i=humans.indexOf(p);if(i>=0)humans.splice(i,1);adjustBots()}});
