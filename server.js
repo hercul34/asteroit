@@ -81,19 +81,19 @@ const pkOf=s=>s.human?((s.up.n&7)|((s.up.r&7)<<3)|((s.up.s&7)<<6)|((s.up.d&7)<<9
 function lvPick(s,L){if(!s.human)return;if(L>=1&&L<=3)s.pend.push('g');else if(L===4)s.pend.push('w');else if(L>=5&&L<=8)s.pend.push('l');else if(L===9)s.pend.push('v');else if(L>=10&&L<=13)s.pend.push('m');else if(L===14)s.pend.push('f')}
 function sendPick(s){if(!s.human)return;if(s.pend.length)send(s,{t:'c',k:s.pend[0],L:s.wl,p:s.pend.length,v:s.ev});else send(s,{t:'c',k:null})}
 function applyPick(s,i){if(!s.pend.length||!(i>=0&&i<=3))return;const k=s.pend[0];let nm='';
-  if(k==='g'){const key=GENK[i];s.up[key]=Math.min(7,s.up[key]+1);nm=GENN[key]}
+  if(k==='g'){const key=GENK[i];s.up[key]=Math.min(key==='n'?3:7,s.up[key]+1);nm=GENN[key]}
   else if(k==='w'){s.wl=i;nm=LNN[i]}
   else if(k==='v'){s.ev=i;nm=EVN[s.wl][i]}
   else if(k==='f'){s.fin=i;nm=FNN[s.wl][i]}
   else if(k==='m'){const key=MK[i];s.up[key]=Math.min(7,s.up[key]+1);nm=MN[i]}
-  else{const key=LUK[s.wl][i];s.up[key]=Math.min(7,s.up[key]+1);nm=key==='x'?XN[s.wl]:GENN[key]}
+  else{let key=LUK[s.wl][i];if(key==='n'&&s.up.n>=3)key=LUK[s.wl].includes('r')?'s':'r';s.up[key]=Math.min(key==='n'?3:7,s.up[key]+1);nm=key==='x'?XN[s.wl]:GENN[key]}
   s.pend.shift();const d=S[s.lv];ringfx(s.x,s.y,d.LW*.75,'#ffd166',.55,4);ringfx(s.x,s.y,d.LW*.45,'#fff',.35,3);flash(s.x,s.y,d.LW*.7,'#fff3c4',.22);sparks(s.x,s.y,'#ffd166',18,240,.55);
   note(s,nm+' kazandın!',2.2);sendPick(s)}
 const EVN=[['Kızgın Namlu','Çifte Atış','Delici Kurşun','Zırh Delici'],['Çok Delici','Yelpaze','Mıknatıs İğne','Dikenli İğne'],['Zincir Sekme','Büyük Küre','Patlayan Küre','Hızlı Sekme'],['İkiz Roket','Ağır Başlık','Çevik Roket','Kümelenen Füze']];
 const FNN=[['Gatling Cehennemi','Yaylım Topu','Mızrak Yağmuru','Ağır Makineli'],['İğne Sağanağı','Hayalet İğne','Parçalı Yağmur','Keskin Nişancı'],['Sonsuz Sekme','Ağır Küre','Dalga Küre','Çarpışan Yıldız'],['Roket Bataryası','Yıkım Füzesi','Akıllı Sürü','Zincir Patlama']];
 const MK=['r','d','s','e'],MN=['Seri Ateş','Keskin Uç','Hızlı Mermi','Evrim Gücü'];
-const EVM=[[{hm:.65},{fan:2,fw:.1,fdm:.7},{pn:2,dm:1.1},{dm:1.5,cd:1.15,sp:1.2}],[{pn:3},{fan:3,fw:.16,fdm:.6},{h:1,ht:2.5},{sp2:2}],[{bn:2},{dm:1.4,bn:1},{exb:70},{sp:1.4,cd:.8,bn:1}],[{fan:2,fw:.12,fdm:.75},{ex:70,dm:.9},{ht:3,sp:1.3},{sp2:3}]];
-const FNM=[[{cd:.7,dm:.9},{burst:1},{pn:3,dm:1.3},{dm:2,cd:1.3,ex:60}],[{cd:.6,pn:2},{pn:99,dm:1.2},{sp2:3,fan:2,fw:.14,fdm:.7},{dm:3,sp:1.6,cd:1.6,pn:99}],[{bn:5},{dm:2,cd:1.3,ex:90},{sb:2},{rh:6,bn:2}],[{cnt:2,cd:.8},{ex:150,dm:1.8,cd:1.4},{ht:8,fan:3,fw:.2,fdm:.55},{ex:100,sp2:4}]];
+const EVM=[[{hm:.55},{fan:2,fw:.1,fdm:.7},{pn:2,dm:1.1},{dm:1.5,cd:1.15,sp:1.2}],[{pn:3},{fan:3,fw:.16,fdm:.6},{h:1,ht:2.5},{sp2:2}],[{bn:2},{dm:1.4,bn:1},{exb:70},{sp:1.4,cd:.8,bn:1}],[{fan:2,fw:.12,fdm:.75},{ex:70,dm:.9},{ht:3,sp:1.3},{sp2:3}]];
+const FNM=[[{cd:.7,dm:.9},{burst:1},{pn:3,dm:1.3},{dm:2,cd:1.3,ex:60}],[{cd:.6,pn:2},{pn:99,dm:1.2},{sp2:3,fan:2,fw:.14,fdm:.7},{dm:3,sp:1.6,cd:1.6,pn:99}],[{bn:5},{dm:2,cd:1.3,ex:90},{sb:2},{rh:6,bn:2}],[{cd:.65,dm:1.2},{ex:150,dm:1.8,cd:1.4},{ht:8,fan:3,fw:.2,fdm:.55},{ex:100,sp2:4}]];
 const FALL=[1,.8,.65,.55,.48,.42,.38,.35];
 function sMods(s){const m={cd:1,dm:1,sp:1,life:1,cnt:0,pn:0,bn:0,ht:0,ex:0,exb:0,fan:1,fw:.1,fdm:1,sp2:0,sb:0,rh:0,hm:.5,h:0,burst:0},L=s.wl;if(L<0)return m;
   for(const o of[s.ev>=0?EVM[L][s.ev]:null,s.fin>=0?FNM[L][s.fin]:null]){if(!o)continue;for(const k in o){const v=o[k];if(k==='cd'||k==='dm'||k==='sp'||k==='life')m[k]*=v;else if(k==='cnt'||k==='pn'||k==='bn'||k==='ht')m[k]+=v;else if(k==='fdm')m[k]=Math.min(m[k],v);else m[k]=Math.max(m[k],v)}}
@@ -101,13 +101,14 @@ function sMods(s){const m={cd:1,dm:1,sp:1,life:1,cnt:0,pn:0,bn:0,ht:0,ex:0,exb:0
 function splitB(b,n){n=n||b.sp2;if(!(n>0))return;b.sp2=0;const sp=Math.hypot(b.vx,b.vy)*.9,a0=Math.atan2(b.vy,b.vx);
   for(let k=0;k<n;k++){const a=a0+(k-(n-1)/2)*.6;B.push({x:b.x,y:b.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,l:.55,o:b.o,dm:b.dm*.5,c:b.c,r:null,hs:new Set(),sh:b.sh,skip:b.lt,h:b.h,ht:b.ht})}
   sparks(b.x,b.y,b.c||'#fff',6,200,.3)}
-const SPT=[{cd:.42,dm:.5,sp:1,life:.9},{cd:.87,dm:.75,sp:1.7,life:.8},{cd:1.05,dm:1,sp:.85,life:1.7},{cd:1.5,dm:1.15,sp:.55,life:2.2}];
-function sahin(s){if(time<(s.sf||0))return;if(B.length>1800)return;const u=s.up,L=s.wl,d=S[s.lv],c=Math.cos(s.a),n=Math.sin(s.a),m=sMods(s);
+const SPT=[{cd:.5,dm:.5,sp:1,life:.9},{cd:.87,dm:.75,sp:1.7,life:.8},{cd:1.05,dm:1,sp:.85,life:1.7},{cd:1.5,dm:1.15,sp:.55,life:2.2}];
+function sahin(s){if(time<(s.sf||0))return;if(B.length>700)return;const u=s.up,L=s.wl,d=S[s.lv],c=Math.cos(s.a),n=Math.sin(s.a),m=sMods(s);
   let cd=.3,dm=2*(1+.35*s.lv),sp=760,life=.9;
   if(L>=0){const p=SPT[L];cd*=p.cd;dm*=p.dm;sp*=p.sp;life=p.life}
   cd*=Math.pow(.85,u.r)*Math.pow(.95,s.auto)*m.cd;dm*=Math.pow(1.2,u.d)*Math.pow(1.1,s.auto)*m.dm;sp*=Math.pow(1.25,u.s)*m.sp;life*=m.life;
-  if(L===0){const dt2=time-(s.hl||0);s.heat=Math.max(0,(s.heat||0)-dt2*.8);cd*=1-(.5+(m.hm>.5?m.hm-.5:0))*s.heat;s.heat=Math.min(1,s.heat+.05*(1+.4*u.x));s.hl=time}
-  s.sf=time+cd;const cnt=Math.min(8,1+u.n+m.cnt),ord=[...Array(cnt).keys()].sort((a,b)=>Math.abs(a-(cnt-1)/2)-Math.abs(b-(cnt-1)/2));
+  if(L===0){const dt2=time-(s.hl||0);s.heat=Math.max(0,(s.heat||0)-dt2*.8);cd*=1-(.4+(m.hm>.5?m.hm-.5:0))*s.heat;s.heat=Math.min(1,s.heat+.05*(1+.4*u.x));s.hl=time}
+  s.sf=time+cd;const cnt=Math.min(4,1+u.n+m.cnt),per=cnt*m.fan+(m.burst?1:0),fl=per/40;if(s.sf-time<fl){const ratio=fl/Math.max(.001,s.sf-time);dm*=Math.pow(Math.min(4,ratio),.7);s.sf=time+fl}
+  const ord=[...Array(cnt).keys()].sort((a,b)=>Math.abs(a-(cnt-1)/2)-Math.abs(b-(cnt-1)/2));
   s.vc=(s.vc||0)+1;
   for(let i=0;i<cnt;i++){const off=Math.max(-1.2,Math.min(1.2,(i-(cnt-1)/2)*.38)),bd=dm*FALL[ord.indexOf(i)]*(m.fan>1?m.fdm:1),
       ba=s.a+(cnt>4?(i-(cnt-1)/2)*.05:0)+(L===0?rnd(-.04,.04):L===3?rnd(-.1,.1):0),ox=s.x+c*d.LW*.4-n*off*d.r,oy=s.y+n*d.LW*.4+c*off*d.r;
@@ -131,7 +132,7 @@ const dwid=s=>S[s.lv].LW*.26*DRONES[Math.max(0,nd(s)-1)].rel;
 function dpos(s,k,n){const a=time*1.6+k*6.283/n,d=S[s.lv],r=Math.max(d.LW,d.LH)*.5+dwid(s)*.75;return[s.x+Math.cos(a)*r,s.y+Math.sin(a)*r]}
 function dfire(s){if(time<(s.dnf||0))return;s.dnf=time+(s.bot?.7:.5);const n=nd(s);
   for(let k=0;k<n;k++){const[x0,y0]=dpos(s,k,n),fw=dwid(s)*.45,x=x0+Math.cos(s.a)*fw,y=y0+Math.sin(s.a)*fw;B.push({x,y,vx:Math.cos(s.a)*720,vy:Math.sin(s.a)*720,l:.8,o:s,dm:1.5+n*.5,c:s.col,r:null})}}
-function home(b,dt){let m=450*450,t=null;for(const q of A){const d=(q.x-b.x)**2+(q.y-b.y)**2;if(d<m){m=d;t=q}}
+function home(b,dt){if(b.ht&&b.o&&b.o.human&&b.o.in&&b.o.in.ax!==undefined){const tx=b.o.in.ax,ty=b.o.in.ay;if(b.sh===4&&(tx-b.x)**2+(ty-b.y)**2<14400){b.l=0;return}const sp=Math.hypot(b.vx,b.vy),a=Math.atan2(b.vy,b.vx),df=((Math.atan2(ty-b.y,tx-b.x)-a+3*Math.PI)%(2*Math.PI))-Math.PI,na=a+df*Math.min(1,dt*(b.ht||3));b.vx=Math.cos(na)*sp;b.vy=Math.sin(na)*sp;return}let m=450*450,t=null;for(const q of A){const d=(q.x-b.x)**2+(q.y-b.y)**2;if(d<m){m=d;t=q}}
   for(const q of ships())if(q!==b.o&&q.hp>0){const d=(q.x-b.x)**2+(q.y-b.y)**2;if(d<m){m=d;t=q}}
   if(!t)return;const sp=Math.hypot(b.vx,b.vy),a=Math.atan2(b.vy,b.vx),df=((Math.atan2(t.y-b.y,t.x-b.x)-a+3*Math.PI)%(2*Math.PI))-Math.PI,na=a+df*Math.min(1,dt*(b.ht||3));b.vx=Math.cos(na)*sp;b.vy=Math.sin(na)*sp}
 function chain(s,x,y,w){const hit=new Set(),pts=[[x,y]];let px=x,py=y,dm=w.dm;
@@ -169,8 +170,8 @@ function ringfx(x,y,r,c,l=.4,lw=4,dl=0){fxp({t:'rg',x,y,r,c,l:0,m:l,lw,dl})}
 function fireball(x,y,r,l=.6,dl=0){fxp({t:'fb',x,y,r,l:0,m:l,vx:rnd(-25,25),vy:rnd(-25,25),dl})}
 function jag(a,b){const out=[],n=Math.max(2,Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])/22)),dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1;
   for(let i=0;i<n;i++){const t=i/n,o=i?rnd(-9,9):0;out.push([a[0]+dx*t-dy/L*o,a[1]+dy*t+dx/L*o])}return out}
-function hitA(x,y,a,b){sparks(x,y,'#ffe2a8',3+Math.min(6,Math.round(b.dm*.6)),200,.3);chips(x,y,2,RC[a.k][(Math.random()*3)|0],110,3.5);flash(x,y,7+b.dm*.5,'#fff',.1)}
-function hitS(x,y,s,b){const c=b.c||'#fff',ang=Math.atan2(-(b.vy||0),-(b.vx||1));sparks(x,y,c,4+Math.min(8,Math.round(b.dm*.7)),240,.3,ang,2.2);sparks(x,y,'#fff',2,180,.2,ang,2.6);flash(x,y,9+b.dm*.7,c,.12);ringfx(x,y,10+b.dm*.8,c,.2,2)}
+function hitA(x,y,a,b){if(B.length>250&&Math.random()<.6)return;sparks(x,y,'#ffe2a8',3+Math.min(6,Math.round(b.dm*.6)),200,.3);chips(x,y,2,RC[a.k][(Math.random()*3)|0],110,3.5);flash(x,y,7+b.dm*.5,'#fff',.1)}
+function hitS(x,y,s,b){if(B.length>250&&Math.random()<.6)return;const c=b.c||'#fff',ang=Math.atan2(-(b.vy||0),-(b.vx||1));sparks(x,y,c,4+Math.min(8,Math.round(b.dm*.7)),240,.3,ang,2.2);sparks(x,y,'#fff',2,180,.2,ang,2.6);flash(x,y,9+b.dm*.7,c,.12);ringfx(x,y,10+b.dm*.8,c,.2,2)}
 function hitBeam(px,py,a,c,dm){sparks(px,py,c,6,260,.3,a+Math.PI,2.6);sparks(px,py,'#fff',3,200,.2,a+Math.PI,2.2);flash(px,py,10+dm*.4,c,.1)}
 function muz(x,y,c,w){flash(x,y,7+(w.k==='l'?8:0)+(w.k==='r'?4:0),c,.07)}
 function shipBoom(s){const d=S[s.lv],R0=d.LW*.55,pc=SHIPS[s.lv].col,cl=`rgb(${pc[0]},${pc[1]},${pc[2]})`,dk=`rgb(${pc[0]*.55|0},${pc[1]*.55|0},${pc[2]*.55|0})`;
@@ -292,7 +293,7 @@ wss.on('connection',ws=>{
       ws.send(JSON.stringify({t:'w',id:p.id}));send(p,{t:'c',k:null});
     }else if(m.t==='i'){const p=ws.player;if(!p||p.hp<=0)return;
       const f=v=>Number.isFinite(+v)?+v:0;
-      p.in={x:Math.max(-1,Math.min(1,f(m.x))),y:Math.max(-1,Math.min(1,f(m.y))),a:f(m.a),f:m.f?1:0,c:m.c?1:0,n:m.n?1:0};
+      p.in={x:Math.max(-1,Math.min(1,f(m.x))),y:Math.max(-1,Math.min(1,f(m.y))),a:f(m.a),f:m.f?1:0,c:m.c?1:0,n:m.n?1:0,ax:f(m.ax),ay:f(m.ay)};
       if(!p.in.c&&p.lv<9)p.a=p.in.a
     }else if(m.t==='k'){const p=ws.player;if(!p||p.hp<=0)return;applyPick(p,m.i|0)
     }else if(m.t==='p'){ws.send(JSON.stringify({t:'q',c:m.c}))}
