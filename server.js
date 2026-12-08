@@ -204,8 +204,12 @@ function broadcast(){
     c.send(head+JSON.stringify(bl,rep)+'}')}
 }
 const gz=zlib.gzipSync(fs.readFileSync(path.join(__dirname,'index.html')),{level:9});
+let gz3=null,thr=null;try{gz3=zlib.gzipSync(fs.readFileSync(path.join(__dirname,'index3d.html')),{level:9});thr=fs.readFileSync(path.join(__dirname,'node_modules','three','build','three.module.min.js'))}catch(e){console.log('3D dosyaları yok:',e.message)}
 const srv=http.createServer((q,r)=>{
   if(q.url==='/health'){r.writeHead(200);r.end('ok');return}
+  if(q.url.startsWith('/three.js')){if(!thr){r.writeHead(404);r.end();return}r.writeHead(200,{'Content-Type':'text/javascript','Cache-Control':'public, max-age=86400'});r.end(thr);return}
+  if(q.url.startsWith('/3d')){if(!gz3){r.writeHead(404);r.end('3D yok');return}const h3={'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'};
+    if(/gzip/.test(q.headers['accept-encoding']||'')){h3['Content-Encoding']='gzip';r.writeHead(200,h3);r.end(gz3)}else{r.writeHead(200,h3);r.end(zlib.gunzipSync(gz3))}return}
   const h={'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'};
   if(/gzip/.test(q.headers['accept-encoding']||'')){h['Content-Encoding']='gzip';r.writeHead(200,h);r.end(gz)}
   else{r.writeHead(200,h);r.end(zlib.gunzipSync(gz))}
