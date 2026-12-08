@@ -432,7 +432,7 @@ function connect(){
     else if(m.t==='init'){A=[];m.A.forEach(setA);setRoster(m.ro)}
     else if(m.t==='w'){myId=m.id;getS(myId);me=SH[myId];SL=Object.values(SH)}
     else if(m.t==='m'){msg=m.x;msgT=m.d}
-    else if(m.t==='c'){CH=m.k?{k:m.k,L:m.L,p:m.p}:null}
+    else if(m.t==='c'){CH=m.k?{k:m.k,L:m.L,p:m.p,v:m.v}:null}
     else if(m.t==='d'){CH=null;state='dead';deadT=1.6;lastLv=m.l}
     else if(m.t==='q'){rtt=Math.min(.6,Math.max(.02,rtt*.7+.3*(performance.now()-m.c)/1000))}
     else if(m.t==='full'){state='menu';showOv('Sunucu dolu','En fazla 12 oyuncu aynı anda oynayabilir. Biraz sonra tekrar dene.','Tekrar dene')}};
@@ -451,21 +451,29 @@ const LNAMES=['Seri Tüfek','İğne Yağmuru','Sekme Mermisi','Mini Roket Sürü
 const LUKC=[['n','r','d','x'],['n','s','d','x'],['n','r','d','x'],['n','r','d','x']],GENKC=['n','r','s','d'];
 const XOPT=[{t:'Soğutma',d:'Silah daha hızlı ısınır, daha çok hızlanır'},{t:'Delme',d:'İğneler +1 hedef daha deler'},{t:'Ek Sekme',d:'Mermiler +1 kez daha seker'},{t:'Güdüm',d:'Roketler hedefe daha iyi kıvrılır'}];
 const WEAPO=[{t:'Seri Tüfek',d:'Çok hızlı seri ateş. Ateşe devam ettikçe ısınır, daha da hızlanır.'},{t:'İğne Yağmuru',d:'İnce, çok hızlı iğneler. Mermiler 2 hedefi birden deler.'},{t:'Sekme Mermisi',d:'Duvarlardan ve hedeflerden seker, her sekmede güçlenir.'},{t:'Mini Roket Sürüsü',d:'Hedefe kıvrılan küçük güdümlü roketler.'}];
-function optOf(key,L){if(key==='x')return XOPT[L];if(key==='n')return{t:NAMEN[Math.max(0,L)],d:'+1 mermi atarsın'};
+const EVN=[['Kızgın Namlu','Çifte Atış','Delici Kurşun','Zırh Delici'],['Çok Delici','Yelpaze','Mıknatıs İğne','Dikenli İğne'],['Zincir Sekme','Büyük Küre','Patlayan Küre','Hızlı Sekme'],['İkiz Roket','Ağır Başlık','Çevik Roket','Kümelenen Füze']];
+const EVD=[['Daha hızlı ısınır, ateş hızı çok artar','Her namlu 2 mermi atar (mermi başı hasar düşük)','Mermiler 2 hedef deler, hasar +%10','Hasar +%50, mermi hızı +%20, ateş biraz yavaşlar'],['İğneler +3 hedef daha deler','Her namlu 3 iğnelik yelpaze atar','İğneler hafifçe hedefe döner','İlk isabette iğne 2 küçük iğneye bölünür'],['Mermiler +2 kez daha seker','Hasar +%40, +1 sekme','Her sekmede küçük patlama olur','Mermi hızı +%40, ateş +%25 hızlı, +1 sekme'],['Her namlu 2 roket atar','Roketler patlayıp alana hasar verir','Roketler daha hızlı ve daha iyi döner','İsabette roket 3 mini roket saçar']];
+const FNN=[['Gatling Cehennemi','Yaylım Topu','Mızrak Yağmuru','Ağır Makineli'],['İğne Sağanağı','Hayalet İğne','Parçalı Yağmur','Keskin Nişancı'],['Sonsuz Sekme','Ağır Küre','Dalga Küre','Çarpışan Yıldız'],['Roket Bataryası','Yıkım Füzesi','Akıllı Sürü','Zincir Patlama']];
+const FND=[['Ateş hızı +%43, çok yoğun seri','Her 6. atışta 5 mermilik yaylım','Mermiler 3 hedef daha deler, hasar +%30','Hasar ×2, mermiler patlar, ateş yavaşlar'],['Ateş hızı +%66, +2 delme','Sınırsız delme, hasar +%20','İsabette 3 parçaya bölünür, her namlu 2 iğne','Hasar ×3, çok hızlı, sınırsız delme, yavaş ateş'],['+5 sekme','Hasar ×2, büyük patlama, yavaş ateş','Her sekmede 2 küre doğar','Sekince hedefi kovalar, +2 sekme'],['+2 roket namlusu, ateş +%25 hızlı','Büyük patlama, hasar ×1.8, yavaş ateş','Her namlu 3 akıllı roket atar, güçlü güdüm','Patlama + 4 mini roket saçar']];
+const MOPT=[{t:'Seri Ateş',d:'Atış hızı +%18'},{t:'Keskin Uç',d:'Mermi hasarı +%20'},{t:'Hızlı Mermi',d:'Mermi hızı +%25'}];
+const FALLP=[100,80,65,55,48,42,38,35];
+function optOf(key,L){if(key==='x')return XOPT[L];if(key==='n'){const k=Math.min(7,(CH&&CH.nn!==undefined?CH.nn:decPk(me.pk||0).n)+1);return{t:NAMEN[Math.max(0,L)],d:'+1 namlu (her ek namlu daha az hasar verir: '+(k+1)+'. namlu %'+FALLP[k]+')'}}
   return{r:{t:'Seri Ateş',d:'Atış hızı +%18'},s:{t:L===1?'Hızlı İğne':'Hızlı Mermi',d:'Mermi hızı +%25'},d:{t:'Keskin Uç',d:'Mermi hasarı +%20'}}[key]}
-function chOptions(){if(!CH)return[];if(CH.k==='g')return GENKC.map(k=>optOf(k,-1));if(CH.k==='w')return WEAPO;return LUKC[CH.L].map(k=>optOf(k,CH.L))}
-function decPk(pk){return{n:pk&7,r:(pk>>3)&7,s:(pk>>6)&7,d:(pk>>9)&7,x:(pk>>12)&7,wl:((pk>>15)&7)-1}}
+function chOptions(){if(!CH)return[];if(CH.k==='v')return EVN[CH.L].map((t,i)=>({t,d:EVD[CH.L][i]}));if(CH.k==='f')return FNN[CH.L].map((t,i)=>({t,d:FND[CH.L][i]+(i===CH.v?'  ★ Evrim bonusu: hasar +%15':'')}));if(CH.k==='m')return[...MOPT,{t:'Evrim Gücü',d:(CH.v>=0?EVN[CH.L][CH.v]:'Evrim')+' etkisi güçlenir: hasar +%15, delme/sekme/patlama artar'}];if(CH.k==='g')return GENKC.map(k=>optOf(k,-1));if(CH.k==='w')return WEAPO;return LUKC[CH.L].map(k=>optOf(k,CH.L))}
+function decPk(pk){return{ev:((pk>>18)&7)-1,fn:((pk>>21)&7)-1,e:(pk>>24)&7,n:pk&7,r:(pk>>3)&7,s:(pk>>6)&7,d:(pk>>9)&7,x:(pk>>12)&7,wl:((pk>>15)&7)-1}}
 function wrapT(t,w){const o=[];let l='';for(const wd of t.split(' ')){const q=l?l+' '+wd:wd;if(g.measureText(q).width>w&&l){o.push(l);l=wd}else l=q}if(l)o.push(l);return o}
 function drawPerks(){if(state!=='play'||me.hp<=0)return;const u=decPk(me.pk||0),L=u.wl;let y=126;
   g.save();g.textAlign='left';g.shadowColor='#000a';g.shadowBlur=4;g.font='600 13px Chakra Petch,sans-serif';
   g.fillStyle='#ffd166';g.fillText('Silah: '+(L>=0?LNAMES[L]:'Şahin Topu'),16,y);y+=18;g.font='500 13px Chakra Petch,sans-serif';g.fillStyle='#e8f1ffdd';
   const rows=[['n',NAMEN[Math.max(0,L)]],['r','Seri Ateş'],['s',L===1?'Hızlı İğne':'Hızlı Mermi'],['d','Keskin Uç'],['x',L>=0?XOPT[L].t:'']];
   for(const[k,nm]of rows){if(u[k]>0&&nm){g.fillText('• '+nm+' ×'+u[k],16,y);y+=16}}
-  if(me.lv>=9){g.fillStyle='#9fe3ff';g.fillText('• Otomatik güçlenme ×'+(me.lv-8),16,y);y+=16}
+  if(u.ev>=0){g.fillStyle='#ffb86b';g.fillText('◆ Evrim: '+EVN[L][u.ev],16,y);y+=16;g.fillStyle='#e8f1ffdd'}
+  if(u.e>0){g.fillText('• Evrim Gücü ×'+u.e,16,y);y+=16}
+  if(u.fn>=0){g.fillStyle='#ff7ad9';g.fillText('★ Son silah: '+FNN[L][u.fn],16,y);y+=16}
   g.restore()}
 function drawChoice(){CHR=[];if(!CH||state!=='play'||me.hp<=0)return;const op=chOptions(),gap=8,cw=Math.min(172,(W-24-gap*3)/4),ch=Math.min(150,Math.max(112,H*.2)),x0=(W-(cw*4+gap*3))/2,y0=H-ch-122;
   g.save();g.textAlign='center';g.shadowColor='#000c';g.shadowBlur=6;g.fillStyle='#fff';g.font='700 17px Chakra Petch,sans-serif';
-  const ttl=CH.k==='g'?'Güçlenme seç':CH.k==='w'?'Silah modelini seç':'Silahını güçlendir';
+  const ttl=CH.k==='g'?'Güçlenme seç':CH.k==='w'?'Silah modelini seç':CH.k==='v'?'Silahını evrimleştir':CH.k==='f'?'Son silahını seç':CH.k==='m'?'Evrimini güçlendir':'Silahını güçlendir';
   g.fillText(ttl+(CH.p>1?'   (+'+(CH.p-1)+' bekliyor)':''),W/2,y0-22);g.font='500 12px Chakra Petch,sans-serif';g.fillStyle='#9fe3ff';g.fillText(touch?'Birine dokun':'1-4 tuşlarına bas ya da tıkla',W/2,y0-6);g.shadowBlur=0;
   op.forEach((o,i)=>{const x=x0+i*(cw+gap),hv=mouse.x>=x&&mouse.x<=x+cw&&mouse.y>=y0&&mouse.y<=y0+ch&&!touch;CHR.push({x,y:y0,w:cw,h:ch});
     g.fillStyle=hv?'#143a58f2':'#0a1428e6';g.strokeStyle=hv?'#ffd166':'#5ee7ffaa';g.lineWidth=hv?3:2;g.beginPath();g.roundRect(x,y0,cw,ch,10);g.fill();g.stroke();
